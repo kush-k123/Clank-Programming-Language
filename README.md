@@ -20,23 +20,28 @@ This creates `Intake.java` in the folder you run it from. Copy it into `TeamCode
 ## Example
 
 ```
-subsystem Intake:
-    const DOWN_POSITION : 1.0
-    const UP_POSITION : 0.5    # placeholder, tune while testing
+subsystem Drivetrain:
+    motor frontLeft : "FrontLeftMotor" reversed, brake
+    motor backLeft : "BackLeftMotor" reversed, brake
+    motor frontRight : "FrontRightMotor" forward, brake
+    motor backRight : "BackRightMotor" forward, brake
 
-    servo intakeServo : "intakeServo"
-    motor intakeMotor : "intakeMotor" brake
+    func omniDrive(fl, bl, fr, br):
+        frontLeft = fl
+        backLeft = bl
+        frontRight = fr
+        backRight = br
 
-    on init:
-        intakeServo = DOWN_POSITION
+    func arcadeDrive(forward, turn):
+        left : forward + turn
+        right : forward - turn
+        omniDrive(left, left, right, right)
 
-    func update(stickY, dpLeft -> Button, dpRight -> Button):
-        intakeMotor = -stickY
+    func stop():
+        omniDrive(0, 0, 0, 0)
 
-        if dpLeft:
-            intakeServo = DOWN_POSITION
-        if dpRight:
-            intakeServo = UP_POSITION
+    track maxVelocity of all motors
+
 ```
 
 A subsystem does nothing until an OpMode creates it and calls it:
@@ -45,6 +50,95 @@ A subsystem does nothing until an OpMode creates it and calls it:
 Intake intake = new Intake(hardwareMap);
 // inside your loop:
 intake.update(gamepad1.left_stick_y, gamepad1.dpad_left, gamepad1.dpad_right);
+``` 
+In normal java (with comments), this would be 85 lines. Clank shortens it to 21 with zero loss in functionality.
+Normal Java:
+``` java
+package org.firstinspires.ftc.teamcode.subsystems;
+
+import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.DcMotorEx;
+
+public class Drivetrain {
+    private DcMotorEx frontLeftDrive;
+    private DcMotorEx backLeftDrive;
+    private DcMotorEx frontRightDrive;
+    private DcMotorEx backRightDrive;
+    private double maxObservedVelocity = 0;
+    private double currentVelocity = 0;
+
+    // Constructor to initialize hardware using the OpMode's hardwareMap
+    public Drivetrain(HardwareMap hardwareMap) {
+        frontLeftDrive = hardwareMap.get(DcMotorEx.class, "FrontLeftMotor");
+        backLeftDrive = hardwareMap.get(DcMotorEx.class, "BackLeftMotor");
+        frontRightDrive = hardwareMap.get(DcMotorEx.class, "FrontRightMotor");
+        backRightDrive = hardwareMap.get(DcMotorEx.class, "BackRightMotor");
+
+        frontLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
+        backLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
+        frontRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
+        backRightDrive.setDirection(DcMotorEx.Direction.FORWARD);
+
+        frontLeftDrive.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        backLeftDrive.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        frontRightDrive.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+        backRightDrive.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
+    }
+
+    public void omniDrive(double frontLeftPower, double backLeftPower, double frontRightPower, double backRightPower) {
+
+        frontLeftDrive.setPower(frontLeftPower);
+        frontRightDrive.setPower(frontRightPower);
+        backLeftDrive.setPower(backLeftPower);
+        backRightDrive.setPower(backRightPower);
+    }
+
+    public void arcadeDrive(double forward, double turn)
+    {
+        double leftPower = forward + turn;
+        double rightPower = forward - turn;
+        omniDrive(leftPower, leftPower, rightPower, rightPower);
+    }
+
+    public void stop()
+    {
+        omniDrive(0,0,0,0);
+    }
+    // Gets the highest current velocity across all four motors
+    public double getCurrentVelocity() {
+
+        currentVelocity = Math.max(
+                Math.abs(frontLeftDrive.getVelocity()),
+                Math.abs(frontRightDrive.getVelocity())
+        );
+
+        currentVelocity = Math.max(
+                currentVelocity,
+                Math.abs(backLeftDrive.getVelocity())
+        );
+
+        currentVelocity = Math.max(
+                currentVelocity,
+                Math.abs(backRightDrive.getVelocity())
+        );
+
+        return currentVelocity;
+    }
+
+    // Updates the highest velocity ever recorded
+    public void updateMaxVelocity() {
+
+        double velocity = getCurrentVelocity();
+
+        if (velocity > maxObservedVelocity) {
+            maxObservedVelocity = velocity;
+        }
+    }
+
+    public double getMaxVelocity() {
+        return maxObservedVelocity;
+    }
+}
 ```
 
 ## Language guide
