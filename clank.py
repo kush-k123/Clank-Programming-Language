@@ -5,7 +5,8 @@ from lark.indenter import Indenter, DedentError
 
 grammar = r"""
 start: _NL? "subsystem" NAME ":" _NL _INDENT item+ _DEDENT
-?item: const | motor | servo | on_init | func | track
+?item: const | motor | servo | crservo | on_init | func | track
+crservo: "crservo" NAME ":" STRING _NL
 track: "track" "maxVelocity" "of" "all" "motors" _NL
 
 const: "const" NAME ":" expr _NL
@@ -88,7 +89,7 @@ def block(node, local):
         if line.data == "declare":
             local.add(name)
             lines += f"        double {name} = {java_value};\n"
-        elif kinds.get(name) == "motor":
+        elif kinds.get(name) in ("motor", "crservo"):
             lines += f"        {name}.setPower({java_value});\n"
         elif kinds.get(name) == "servo":
             lines += f"        {name}.setPosition({java_value});\n"
@@ -126,7 +127,7 @@ def translate(source):
 
     kinds.clear()
     for item in items:
-        if item.data in ("const", "motor", "servo"):
+        if item.data in ("const", "motor", "servo", "crservo"):
             kinds[item.children[0]] = item.data
 
     fields = setup = methods = ""
@@ -138,6 +139,10 @@ def translate(source):
             name, config = item.children
             fields += f"    private Servo {name};\n"
             setup += f"        {name} = hardwareMap.get(Servo.class, {config});\n"
+        elif item.data == "crservo":
+            name, config = item.children
+            fields += f"    private CRServo {name};\n"
+            setup += f"        {name} = hardwareMap.get(CRServo.class, {config});\n"
         elif item.data == "motor":
             name, config, *options = item.children
             fields += f"    private DcMotorEx {name};\n"
@@ -188,6 +193,7 @@ def translate(source):
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.CRServo;
 
 public class {class_name} {{
 {fields}

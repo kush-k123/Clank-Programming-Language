@@ -1,0 +1,8 @@
+subsystem Spinner:
+    crservo wheel : "wheel"
+
+    func spin(power):
+        wheel = power
+
+    func stop():
+        wheel = 0
