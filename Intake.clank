@@ -1,0 +1,18 @@
+subsystem Intake:
+    # placeholders, tune while testing
+    const DOWN_POSITION : 1.0
+    const UP_POSITION : 0.5
+
+    servo intakeServo : "intakeServo"
+    motor intakeMotor : "intakeMotor" brake
+
+    on init:
+        intakeServo = DOWN_POSITION
+
+    func update(stickY, dpLeft -> Button, dpRight -> Button):
+        intakeMotor = -stickY
+
+        if dpLeft:
+            intakeServo = DOWN_POSITION
+        if dpRight:
+            intakeServo = UP_POSITION

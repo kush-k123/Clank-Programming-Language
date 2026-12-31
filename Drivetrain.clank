@@ -1,0 +1,21 @@
+subsystem Drivetrain:
+    motor frontLeft : "FrontLeftMotor" reversed, brake
+    motor backLeft : "BackLeftMotor" reversed, brake
+    motor frontRight : "FrontRightMotor" forward, brake
+    motor backRight : "BackRightMotor" forward, brake
+
+    func omniDrive(fl, bl, fr, br):
+        frontLeft = fl
+        backLeft = bl
+        frontRight = fr
+        backRight = br
+
+    func arcadeDrive(forward, turn):
+        left : forward + turn
+        right : forward - turn
+        omniDrive(left, left, right, right)
+
+    func stop():
+        omniDrive(0, 0, 0, 0)
+
+    track maxVelocity of all motors
