@@ -1,8 +1,8 @@
 import re
 import sys
+from pathlib import Path
 from lark import Lark, UnexpectedInput
 from lark.indenter import Indenter, DedentError
-from pathlib import Path
 
 grammar = r"""
 start: _NL? "subsystem" NAME ":" _NL _INDENT item+ _DEDENT
@@ -21,7 +21,10 @@ param: NAME ["->" NAME]
 block: _NL _INDENT statement+ _DEDENT
 ?statement: declare | assign | call | if_stmt
 if_stmt: "if" condition ":" block ["else" ":" block]
-?condition: expr | expr COMPARE expr -> math
+?condition: and_test | condition "or" and_test -> either
+?and_test: not_test | and_test "and" not_test -> both
+?not_test: comparison | "not" not_test -> opposite
+?comparison: expr | expr COMPARE expr -> math
 declare: NAME ":" expr _NL
 assign: NAME "=" expr _NL
 call: NAME "(" [expr ("," expr)*] ")" _NL
@@ -30,7 +33,7 @@ call: NAME "(" [expr ("," expr)*] ")" _NL
 ?term: value | term TIMES_DIVIDE value -> math
 ?value: NUMBER | NAME
       | "-" value -> negative
-      | "(" expr ")" -> group
+      | "(" condition ")" -> group
 
 COMPARE: "<=" | ">=" | "==" | "!=" | "<" | ">"
 OPTION: "brake" | "reversed" | "forward"
@@ -66,6 +69,12 @@ def expr(node, local):
         return f"-{expr(node.children[0], local)}"
     if node.data == "group":
         return f"({expr(node.children[0], local)})"
+    if node.data == "opposite":
+        return f"!({expr(node.children[0], local)})"
+    if node.data in ("either", "both"):
+        left, right = node.children
+        symbol = "||" if node.data == "either" else "&&"
+        return f"{expr(left, local)} {symbol} {expr(right, local)}"
     left, operator, right = node.children
     return f"{expr(left, local)} {operator} {expr(right, local)}"
 

@@ -67,7 +67,3 @@ subsystem Intake:
 - repeat runs a block a set number of times.
     `repeat 3 times:
         flywheel.shoot()`
-
-- while runs a block as long as something is true.
-    `while not shooting:
-        shooting = false`

@@ -3,7 +3,7 @@
   "patterns": [
     { "name": "comment.line.clank", "match": "#.*$" },
     { "name": "string.quoted.double.clank", "match": "\"[^\"]*\"" },
-    { "name": "keyword.control.clank", "match": "\\blimit\\s+power\\s+together\\b" },
+    { "name": "keyword.control.clank", "match": "\\b(if|else|on|init|and|or|not)\\b" },
     { "name": "keyword.control.clank", "match": "\\btrack\\s+maxVelocity\\s+of\\s+all\\s+motors\\b" },
     { "name": "keyword.control.clank", "match": "\\b(if|else|on|init|track|limit|of|all|together)\\b" },
     { "name": "storage.type.clank", "match": "\\b(subsystem|motor|servo|crservo|const|func)\\b" },
