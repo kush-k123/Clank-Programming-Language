@@ -1,14 +1,19 @@
-package examples;
+package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.CRServo;
 
 public class Drivetrain {
     private DcMotorEx frontLeft;
     private DcMotorEx backLeft;
     private DcMotorEx frontRight;
     private DcMotorEx backRight;
+    private double frontLeftTarget = 0;
+    private double backLeftTarget = 0;
+    private double frontRightTarget = 0;
+    private double backRightTarget = 0;
     private double maxVelocity = 0;
 
     public Drivetrain(HardwareMap hardwareMap) {
@@ -24,11 +29,24 @@ public class Drivetrain {
         backRight.setZeroPowerBehavior(DcMotorEx.ZeroPowerBehavior.BRAKE);
     }
 
+    private void applyPowers() {
+        double largest = 1.0;
+        largest = Math.max(largest, Math.abs(frontLeftTarget));
+        largest = Math.max(largest, Math.abs(backLeftTarget));
+        largest = Math.max(largest, Math.abs(frontRightTarget));
+        largest = Math.max(largest, Math.abs(backRightTarget));
+        frontLeft.setPower(frontLeftTarget / largest);
+        backLeft.setPower(backLeftTarget / largest);
+        frontRight.setPower(frontRightTarget / largest);
+        backRight.setPower(backRightTarget / largest);
+    }
+
     public void omniDrive(double fl, double bl, double fr, double br) {
-        frontLeft.setPower(fl);
-        backLeft.setPower(bl);
-        frontRight.setPower(fr);
-        backRight.setPower(br);
+        frontLeftTarget = fl;
+        backLeftTarget = bl;
+        frontRightTarget = fr;
+        backRightTarget = br;
+        applyPowers();
     }
 
     public void arcadeDrive(double forward, double turn) {

@@ -157,6 +157,7 @@ public class Drivetrain {
 | `func name(a, b -> Button):` | A function. Inputs are numbers unless marked `Button` |
 | `if condition:` / `else:` | Runs a block when a condition is true, or otherwise |
 | `track maxVelocity of all motors` | Adds methods for current and highest motor speed |
+| `limit power together` | Scales all motor powers down equally if any would go over 1 (if your programs asks for 1.5 left and 0.5 right, this scales it down to 1.0 left and 0.33 right , maintaining the 3:1 ratio.)|
 | `# text` | A comment |
 
 Indent blocks with 4 spaces. Math supports `+ - * /` and parentheses. Comparisons are `< > <= >= == !=`.

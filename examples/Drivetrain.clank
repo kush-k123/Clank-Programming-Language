@@ -4,6 +4,8 @@ subsystem Drivetrain:
     motor frontRight : "FrontRightMotor" forward, brake
     motor backRight : "BackRightMotor" forward, brake
 
+    limit power together
+
     func omniDrive(fl, bl, fr, br):
         frontLeft = fl
         backLeft = bl

@@ -2,15 +2,17 @@ import re
 import sys
 from lark import Lark, UnexpectedInput
 from lark.indenter import Indenter, DedentError
+from pathlib import Path
 
 grammar = r"""
 start: _NL? "subsystem" NAME ":" _NL _INDENT item+ _DEDENT
-?item: const | motor | servo | crservo | on_init | func | track
-crservo: "crservo" NAME ":" STRING _NL
+?item: const | motor | servo | crservo | on_init | func | track | limit
+limit: "limit" "power" "together" _NL
 track: "track" "maxVelocity" "of" "all" "motors" _NL
 
 const: "const" NAME ":" expr _NL
 servo: "servo" NAME ":" STRING _NL
+crservo: "crservo" NAME ":" STRING _NL
 motor: "motor" NAME ":" STRING [OPTION ("," OPTION)*] _NL
 on_init: "on" "init" ":" block
 func: "func" NAME "(" [param ("," param)*] ")" ":" block
@@ -89,6 +91,8 @@ def block(node, local):
         if line.data == "declare":
             local.add(name)
             lines += f"        double {name} = {java_value};\n"
+        elif kinds.get(name) == "motor" and "limit" in kinds.values():
+            lines += f"        {name}Target = {java_value};\n"
         elif kinds.get(name) in ("motor", "crservo"):
             lines += f"        {name}.setPower({java_value});\n"
         elif kinds.get(name) == "servo":
@@ -99,12 +103,18 @@ def block(node, local):
             error(name, f'"{name}" doesn\'t exist. Use : to create it')
     return lines
 
+def apply_limit(lines):
+    # after new targets are set, send the scaled powers to the motors once
+    if "limit" in kinds.values() and "Target = " in lines:
+        lines += "        applyPowers();\n"
+    return lines
+
 def explain(problem, source):
     lines = source.rstrip().split("\n")
     number = problem.line if 0 < problem.line <= len(lines) else len(lines)
     line = lines[number - 1]
     words = line.split()
-    hint = "Check the spelling, punctuation and indentation on this line."
+    hint = "Check the spelling and punctuation on this line."
     if words and words[0] in ("func", "if", "else:", "on", "subsystem") and not line.rstrip().endswith(":"):
         hint = "This line needs a : at the end."
     elif line.count("(") != line.count(")"):
@@ -129,6 +139,8 @@ def translate(source):
     for item in items:
         if item.data in ("const", "motor", "servo", "crservo"):
             kinds[item.children[0]] = item.data
+        elif item.data == "limit":
+            kinds["limit power"] = "limit"   # has a space, so it can't clash with a real name
 
     fields = setup = methods = ""
     for item in items:
@@ -170,8 +182,19 @@ def translate(source):
         return maxVelocity;
     }
 """
+        elif item.data == "limit":
+            motors = [n for n, kind in kinds.items() if kind == "motor"]
+            if not motors:
+                raise SystemExit("limit power together needs at least one motor")
+            methods += "\n    private void applyPowers() {\n        double largest = 1.0;\n"
+            for motor in motors:
+                fields += f"    private double {motor}Target = 0;\n"
+                methods += f"        largest = Math.max(largest, Math.abs({motor}Target));\n"
+            for motor in motors:
+                methods += f"        {motor}.setPower({motor}Target / largest);\n"
+            methods += "    }\n"
         elif item.data == "on_init":
-            setup += block(item.children[0], set())
+            setup += apply_limit(block(item.children[0], set()))
         else:
             name, *params, body = item.children
             local = set()
@@ -186,7 +209,7 @@ def translate(source):
                 local.add(param_name)
                 inputs.append(f"{java_type} {param_name}")
             methods += f"\n    public void {name}({', '.join(inputs)}) {{\n"
-            methods += block(body, local) + "    }\n"
+            methods += apply_limit(block(body, local)) + "    }\n"
 
     java = f"""package org.firstinspires.ftc.teamcode.subsystems;
 
@@ -207,8 +230,9 @@ try:
     filename = sys.argv[1] if len(sys.argv) > 1 else "drivetrain.clank"
     with open(filename) as file:
         class_name, java = translate(file.read())
-    with open(f"{class_name}.java", "w") as f:
+    output = Path(filename).with_name(f"{class_name}.java")
+    with open(output, "w") as f:
         f.write(java)
-    print(f"Made {class_name}.java")
+    print(f"Made {output}")
 except FileNotFoundError:
     print("File was not found at given path")
