@@ -1,6 +1,7 @@
 import argparse
 import re
 import sys
+import textwrap
 from pathlib import Path
 from lark import Lark, Tree, UnexpectedInput
 from lark.indenter import Indenter, DedentError
@@ -9,7 +10,9 @@ from remake import remake
 
 grammar = r"""
 start: _NL? "subsystem" NAME ":" _NL _INDENT item+ _DEDENT
-?item: const | motor | servo | crservo | on_init | func | track | limit
+?item: const | motor | servo | crservo | on_init | func | track | limit | raw
+raw: RAW _NL
+RAW.2: /__java[0-9]+/
 limit: "limit" "power" "together" _NL
 track: "track" "maxVelocity" "of" "all" "motors" _NL
 
@@ -22,7 +25,7 @@ func: "func" NAME "(" [param ("," param)*] ")" ["->" NAME] ":" block
 param: NAME ["->" NAME]
 
 block: _NL _INDENT statement+ _DEDENT
-?statement: declare | assign | call | if_stmt | set_field | give_back
+?statement: declare | assign | call | if_stmt | set_field | give_back | raw
 set_field: NAME "." NAME "=" expr _NL
 give_back: "return" condition _NL
 if_stmt: "if" condition ":" block ["else" otherwise]
@@ -116,8 +119,52 @@ def expr(node, local):
     left, operator, right = node.children
     return f"{expr(left, local)} {operator} {expr(right, local)}"
 
+java_blocks = []   # raw Java from each java: block
+java_imports = []
+
+def take_java(source):
+    """Swap every java: block for a placeholder, so Clank never reads the Java."""
+    java_blocks.clear()
+    java_imports.clear()
+    lines, result, i = source.split("\n"), [], 0
+    while i < len(lines):
+        start = re.match(r"^([ \t]*)java:[ \t]*(#.*)?$", lines[i])
+        if not start:
+            result.append(lines[i])
+            i += 1
+            continue
+        indent, end = start.group(1), i + 1
+        while end < len(lines) and (not lines[end].strip() or
+                len(lines[end]) - len(lines[end].lstrip()) > len(indent)):
+            end += 1
+        code = []
+        for line in textwrap.dedent("\n".join(lines[i + 1:end])).strip("\n").split("\n"):
+            if line.startswith("import "):
+                java_imports.append(line.strip())
+            else:
+                code.append(line)
+        if end == i + 1 or not "".join(lines[i + 1:end]).strip():
+            raise SystemExit(f"Line {i + 1}: the java: block is empty")
+        result.append(f"{indent}__java{len(java_blocks)}")
+        result += [""] * (end - i - 1)   # keep line numbers the same
+        java_blocks.append("\n".join(code).strip("\n"))
+        i = end
+    return "\n".join(result)
+
+def java_code(node):
+    return java_blocks[int(node.children[0][len("__java"):])]
+
+def put_java_back(java):
+    def replace(match):
+        code = java_blocks[int(match.group(2))]
+        return textwrap.indent(code, match.group(1))
+    return re.sub(r"(?m)^([ \t]*)__java([0-9]+)$", replace, java)
+
 def always_returns(node):
     last = node.children[-1]
+    if last.data == "raw":
+        code = java_code(last).strip().split("\n")
+        return bool(code) and code[-1].startswith("return ")
     if last.data == "give_back":
         return True
     if last.data == "if_stmt":
@@ -138,6 +185,10 @@ def block(node, local, returns=None):
             if index != len(node.children) - 1:
                 raise SystemExit("Nothing can come after return in the same block")
             lines += f"        return {expr(line.children[0], local)};\n"
+            continue
+
+        if line.data == "raw":
+            lines += f"        {line.children[0]}\n"
             continue
 
         if line.data == "set_field":
@@ -214,6 +265,7 @@ def explain(problem, source):
     return f"Syntax error on line {number}:\n    {line.strip()}\n{hint}"
 
 def translate(source):
+    source = take_java(source)
     source = re.sub(r"#[^\n]*", "", source) + "\n"   # remove comments
     parser = Lark(grammar, parser="lalr", postlex=ClankIndenter())
     try:
@@ -291,6 +343,8 @@ def translate(source):
             for motor in motors:
                 methods += f"        {motor}.setPower({motor}Target / largest);\n"
             methods += "    }\n"
+        elif item.data == "raw":
+            methods += f"\n    {item.children[0]}\n"
         elif item.data == "on_init":
             setup += apply_limit(block(item.children[0], set()))
         else:
@@ -330,14 +384,14 @@ import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
 import com.qualcomm.robotcore.hardware.CRServo;
 import com.qualcomm.robotcore.hardware.Gamepad;
-
+{"".join(line + chr(10) for line in java_imports)}
 public class {class_name} {{
 {fields}
     public {class_name}(HardwareMap hardwareMap) {{
 {setup}    }}
 {methods}}}
 """
-    return class_name, java
+    return class_name, put_java_back(java)
 
 def main():
     parser = argparse.ArgumentParser(prog="clank")
