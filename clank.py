@@ -25,7 +25,8 @@ func: "func" NAME "(" [param ("," param)*] ")" ["->" NAME] ":" block
 param: NAME ["->" NAME]
 
 block: _NL _INDENT statement+ _DEDENT
-?statement: declare | assign | call | if_stmt | set_field | give_back | raw
+?statement: declare | assign | call | if_stmt | set_field | give_back | inline_java
+inline_java: RAW _NL -> raw
 set_field: NAME "." NAME "=" expr _NL
 give_back: "return" condition _NL
 if_stmt: "if" condition ":" block ["else" otherwise]

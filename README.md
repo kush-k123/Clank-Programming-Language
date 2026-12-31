@@ -45,7 +45,7 @@ clank remake File.java         # Java to Clank
  
 Add `--out folder` to either command to choose where the new file goes. Without it, the file is saved next to the original. `clank run` replaces an existing Java file with the same name, but `remake` never replaces a `.clank` file.
  
-`remake` converts simple FTC subsystems, not all Java. Anything it can't convert is left out and listed in a warning and a `# NOTE` comment, so check those before using the result. Java comments are not kept.
+`remake` works best on simple FTC subsystems. Methods, fields and constructor code that Clank can't express are kept as Java inside `java:` blocks, and each one is listed in a warning and a `# NOTE` comment. Comments in converted code are not kept. `remake` stops with a message if a class has more than one constructor, or a constructor that takes anything besides a `HardwareMap`. Always build the result before using it.
  
 ## Syntax highlighting (VS Code)
  
@@ -236,7 +236,7 @@ Keep these limits in mind:
 - Clank does not check the Java. Mistakes show up when you build in Android Studio.
 - Clank code can't use variables or methods that you create in Java. Use them from another `java:` block.
 - With `limit power together`, calling `setPower` in Java skips the limit, and returning early from Java skips sending the new powers.
-- `remake` never creates `java:` blocks.
+- Java code that uses a `private` helper added by Clank, such as `applyPowers`, depends on the matching Clank line staying in the file.
  
 ## Errors
  
@@ -263,4 +263,4 @@ Early versions built in Android Studio and ran in the [virtual_robot](https://gi
  
 ## AI assistance
  
-I used Claude (by Anthropic) to help code the language, and Claude wrote code in `clank.py` and `remake.py`, as well as helped with syntax highlighting.
+I used Claude (by Anthropic) to help program the language, and Claude wrote code in `clank.py` and `remake.py`. Most ideation of features was done by me.
