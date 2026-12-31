@@ -48,6 +48,17 @@ Clank includes a small VS Code extension that colors `.clank` files.
 
 If the file shows as **Plain Text**, click that label in the bottom-right corner and choose **clank**. Colors depend on your VS Code theme.
 
+## Commands
+
+```
+clank run xxx.clank            # Clank to Java
+clank remake xxx.java          # Java to Clank
+```
+
+Add `--out folder` to either command to choose where the new file goes. Without it, the file is saved next to the original. `clank run` replaces an existing Java file with the same name, but `remake` never replaces a `.clank` file.
+
+`remake` converts simple FTC subsystems, not all Java. Anything it can't convert is left out and listed in a warning and a `# NOTE` comment, so check those before using the result. Java comments are not kept.
+
 ## Example
 
 ```
@@ -186,7 +197,11 @@ public class Drivetrain {
 | `name = value` | Sets a motor's power, a servo's position or a variable |
 | `on init:` | Runs once when the subsystem is created. Put it after your hardware lines |
 | `func name(a, b -> Button):` | A function. Inputs are numbers unless marked `Button` |
-| `if condition:` / `else:` | Runs one block if the condition is true, otherwise the other. Combine conditions with `and` (both) or `or` (either), and reverse one with `not` |
+| `func name() -> Number:` | A function that returns a value (`Number` or `Button`) |
+| `motor.mode = to_position` | Sets the motor mode |
+| `motor.target = 500` / `motor.position` | Sets the target or reads the encoder position |
+| `motor.power` | Reads a motor's or `crservo`'s current power |
+| `if condition:` / `else if condition:` / `else:` | Runs the first block whose condition is true, or the `else` block if none are. Combine conditions with `and` or `or`, and reverse one with `not` |
 | `track maxVelocity of all motors` | Adds methods for current and highest motor speed |
 | `limit power together` | Scales all motor powers down equally if any would go over 1 (if your programs asks for 1.5 left and 0.5 right, this scales it down to 1.0 left and 0.33 right , maintaining the 3:1 ratio.)|
 | `# text` | A comment |

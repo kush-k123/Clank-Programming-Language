@@ -5,10 +5,10 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "clank"
 version = "0.1.0"
-dependencies = ["lark"]
+dependencies = ["lark", "javalang"]
 
 [project.scripts]
 clank = "clank:main"
 
 [tool.setuptools]
-py-modules = ["clank"]
+py-modules = ["clank", "remake"]

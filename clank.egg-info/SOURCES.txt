@@ -1,6 +1,7 @@
 README.md
 clank.py
 pyproject.toml
+remake.py
 clank.egg-info/PKG-INFO
 clank.egg-info/SOURCES.txt
 clank.egg-info/dependency_links.txt
