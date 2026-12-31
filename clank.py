@@ -1,7 +1,7 @@
 import re
 import sys
-from lark import Lark
-from lark.indenter import Indenter
+from lark import Lark, UnexpectedInput
+from lark.indenter import Indenter, DedentError
 
 grammar = r"""
 start: _NL? "subsystem" NAME ":" _NL _INDENT item+ _DEDENT
@@ -98,10 +98,31 @@ def block(node, local):
             error(name, f'"{name}" doesn\'t exist. Use : to create it')
     return lines
 
+def explain(problem, source):
+    lines = source.rstrip().split("\n")
+    number = problem.line if 0 < problem.line <= len(lines) else len(lines)
+    line = lines[number - 1]
+    words = line.split()
+    hint = "Check the spelling, punctuation and indentation on this line."
+    if words and words[0] in ("func", "if", "else:", "on", "subsystem") and not line.rstrip().endswith(":"):
+        hint = "This line needs a : at the end."
+    elif line.count("(") != line.count(")"):
+        hint = "A parenthesis is missing."
+    elif line.count('"') % 2:
+        hint = "A quotation mark is missing."
+    elif "button " in line or "Button " in line:
+        hint = "Write button inputs as name -> Button."
+    return f"Syntax error on line {number}:\n    {line.strip()}\n{hint}"
+
 def translate(source):
     source = re.sub(r"#[^\n]*", "", source) + "\n"   # remove comments
     parser = Lark(grammar, parser="lalr", postlex=ClankIndenter())
-    class_name, *items = parser.parse(source).children
+    try:
+        class_name, *items = parser.parse(source).children
+    except UnexpectedInput as problem:
+        raise SystemExit(explain(problem, source))
+    except DedentError:
+        raise SystemExit("Indentation error: check that each line starts with 0, 4 or 8 spaces")
 
     kinds.clear()
     for item in items:
