@@ -52,6 +52,7 @@ Intake intake = new Intake(hardwareMap);
 intake.update(gamepad1.left_stick_y, gamepad1.dpad_left, gamepad1.dpad_right);
 ``` 
 In normal java (with comments), this would be 85 lines. Clank shortens it to 21 with zero loss in functionality.
+
 Normal Java:
 ``` java
 package org.firstinspires.ftc.teamcode.subsystems;
@@ -148,6 +149,7 @@ public class Drivetrain {
 | `subsystem Name:` | Starts a subsystem, which becomes a Java class |
 | `motor name : "ConfigName"` | A motor. Options: `forward` (default), `reversed`, `brake` |
 | `servo name : "ConfigName"` | A positional servo |
+| `crservo name : "ConfigName"` | A continuously rotating servo | 
 | `const NAME : 0.5` | A fixed number |
 | `name : value` | Creates a variable inside a function |
 | `name = value` | Sets a motor's power, a servo's position or a variable |
@@ -177,7 +179,7 @@ This line needs a : at the end.
 
 ## Limitations
 
-- No loops, sensors or continuous rotation servos yet.
+- No loops or sensors yet.
 - Functions cannot return values.
 - Not tested on a physical robot.
 
