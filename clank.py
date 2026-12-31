@@ -226,13 +226,19 @@ public class {class_name} {{
 """
     return class_name, java
 
-try:
-    filename = sys.argv[1] if len(sys.argv) > 1 else "drivetrain.clank"
-    with open(filename) as file:
-        class_name, java = translate(file.read())
+def main():
+    if len(sys.argv) != 3 or sys.argv[1] != "run":
+        raise SystemExit("Usage: clank run File.clank")
+    filename = sys.argv[2]
+    try:
+        with open(filename) as file:
+            class_name, java = translate(file.read())
+    except FileNotFoundError:
+        raise SystemExit(f"File not found: {filename}")
     output = Path(filename).with_name(f"{class_name}.java")
     with open(output, "w") as f:
         f.write(java)
     print(f"Made {output}")
-except FileNotFoundError:
-    print("File was not found at given path")
+
+if __name__ == "__main__":
+    main()

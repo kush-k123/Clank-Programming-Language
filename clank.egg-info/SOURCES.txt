@@ -1,0 +1,9 @@
+README.md
+clank.py
+pyproject.toml
+clank.egg-info/PKG-INFO
+clank.egg-info/SOURCES.txt
+clank.egg-info/dependency_links.txt
+clank.egg-info/entry_points.txt
+clank.egg-info/requires.txt
+clank.egg-info/top_level.txt

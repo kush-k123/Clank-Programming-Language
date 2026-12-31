@@ -1,0 +1,14 @@
+{
+  "name": "clank-syntax",
+  "publisher": "clank",
+  "version": "0.1.0",
+  "engines": { "vscode": "^1.60.0" },
+  "contributes": {
+    "languages": [{ "id": "clank", "extensions": [".clank"] }],
+    "grammars": [{
+      "language": "clank",
+      "scopeName": "source.clank",
+      "path": "./clank.tmLanguage.json"
+    }]
+  }
+}

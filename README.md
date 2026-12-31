@@ -8,14 +8,45 @@ I got the idea while coding for FTC. Subsystems repeat the same setup: imports, 
 
 ## Quick start
 
-You need Python 3 and Lark.
+You need Python 3. Clone or download this project, then open a terminal in its folder.
+
+On Mac or Linux:
 
 ```
-python -m pip install lark
-python clank.py Intake.clank
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -e .
 ```
 
-This creates `Intake.java` in the folder you run it from. Copy it into `TeamCode`, in `org/firstinspires/ftc/teamcode/subsystems`, and build in Android Studio. On a Mac, you may need `python3` instead of `python`.
+On Windows (Command Prompt):
+
+```
+py -m venv .venv
+.venv\Scripts\activate
+python -m pip install -e .
+```
+
+This installs Clank and Lark. Now translate a file:
+
+```
+clank run examples/Drivetrain.clank
+```
+
+This creates `Drivetrain.java` next to the `.clank` file. Copy it into `TeamCode`, in `org/firstinspires/ftc/teamcode/subsystems`, and build in Android Studio.
+
+When you open a new terminal, run the activate command again before using `clank`.
+
+## Syntax highlighting (VS Code)
+
+Clank includes a small VS Code extension that colors `.clank` files.
+
+1. Open VS Code.
+2. Open the Command Palette (`Cmd+Shift+P` on Mac, `Ctrl+Shift+P` on Windows or Linux).
+3. Run **Developer: Install Extension from Location...**
+4. Select the `clank-vscode` folder from this project.
+5. Run **Developer: Reload Window**, then open a `.clank` file.
+
+If the file shows as **Plain Text**, click that label in the bottom-right corner and choose **clank**. Colors depend on your VS Code theme.
 
 ## Example
 
