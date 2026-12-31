@@ -186,7 +186,7 @@ public class Drivetrain {
 | `name = value` | Sets a motor's power, a servo's position or a variable |
 | `on init:` | Runs once when the subsystem is created. Put it after your hardware lines |
 | `func name(a, b -> Button):` | A function. Inputs are numbers unless marked `Button` |
-| `if condition:` / `else:` | Runs a block when a condition is true, or otherwise |
+| `if condition:` / `else:` | Runs one block if the condition is true, otherwise the other. Combine conditions with `and` (both) or `or` (either), and reverse one with `not` |
 | `track maxVelocity of all motors` | Adds methods for current and highest motor speed |
 | `limit power together` | Scales all motor powers down equally if any would go over 1 (if your programs asks for 1.5 left and 0.5 right, this scales it down to 1.0 left and 0.33 right , maintaining the 3:1 ratio.)|
 | `# text` | A comment |
