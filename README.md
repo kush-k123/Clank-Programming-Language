@@ -8,34 +8,34 @@ I got the idea while coding for FTC. Subsystems repeat the same setup: imports, 
  
 ## Quick start
  
-You need Python 3. Clone or download this project, then open a terminal in its folder.
- 
-On Mac or Linux:
- 
+## Quick start
+
+You need Python 3, Git and [pipx](https://pipx.pypa.io/).
+
+Install pipx if you don't have it:
+
+| System | Commands |
+|---|---|
+| Mac (Homebrew) | `brew install pipx`, then `pipx ensurepath` |
+| Windows | `py -m pip install --user pipx`, then `py -m pipx ensurepath` |
+| Ubuntu or Debian | `sudo apt install pipx`, then `pipx ensurepath` |
+| Arch or CachyOS | `sudo pacman -S pipx`, then `pipx ensurepath`
+
+Open a new terminal and install Clank:
+
 ```
-python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e .
+https://github.com/kush-k123/Clank-Programming-Language.git
 ```
- 
-On Windows (Command Prompt):
- 
+
+Now `clank` works in any folder:
+
 ```
-py -m venv .venv
-.venv\Scripts\activate
-python -m pip install -e .
+clank run MySubsystem.clank
 ```
- 
-This installs Clank and the libraries it needs. Now translate a file:
- 
-```
-clank run examples/Drivetrain.clank
-```
- 
-This creates `Drivetrain.java` next to the `.clank` file. Copy it into `TeamCode`, in `org/firstinspires/ftc/teamcode/subsystems`, and build in Android Studio.
- 
-When you open a new terminal, run the activate command again before using `clank`.
- 
+
+This creates a `.java` file next to your `.clank` file. The file is named after the `subsystem`. Copy it into `TeamCode`, in `org/firstinspires/ftc/teamcode/subsystems`, and build in Android Studio.
+
+To update Clank later, run the install command again with `--force` added.
 ## Commands
  
 ```
