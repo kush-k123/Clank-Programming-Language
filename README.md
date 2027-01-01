@@ -4,9 +4,7 @@ Clank is a small language for writing FTC subsystems. You describe the hardware 
  
 ## Why
  
-I got the idea while coding for FTC. Subsystems repeat the same setup: imports, fields, `hardwareMap.get`, and motor direction and brake settings. In Clank, each motor takes one line.
- 
-## Quick start
+I got the idea while coding for FTC. A CAD teammate was redesigning our drivetrain and wanted to understand what the current code did, so they could design around it. No programmers were around, so they opened the file themselves and found long Java full of boilerplate and object-oriented concepts they didn't know. That's why I created Clank: a simpler language that helps FTC team members who don't know advanced Java understand their robot's code.
  
 ## Quick start
 
@@ -18,8 +16,8 @@ Install pipx if you don't have it:
 |---|---|
 | Mac (Homebrew) | `brew install pipx`, then `pipx ensurepath` |
 | Windows | `py -m pip install --user pipx`, then `py -m pipx ensurepath` |
-| Ubuntu or Debian | `sudo apt install pipx`, then `pipx ensurepath` |
-| Arch or CachyOS | `sudo pacman -S pipx`, then `pipx ensurepath`
+| Debian/Debian Based Distros | `sudo apt install pipx`, then `pipx ensurepath` |
+| Arch/Arch Based Distros | `sudo pacman -S pipx`, then `pipx ensurepath`
 
 Open a new terminal and install Clank:
 
