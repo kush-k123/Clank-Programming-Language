@@ -25,6 +25,9 @@ pre{background:var(--panel);border:1px solid var(--line);padding:16px;overflow-x
 table{width:100%;border-collapse:collapse;background:var(--panel)}
 td{border:1px solid var(--line);padding:8px 10px;vertical-align:top}
 td:first-child{width:42%}
+textarea{width:100%;min-height:260px;background:var(--panel);color:var(--ink);border:1px solid var(--line);padding:16px;font:.86rem/1.5 "IBM Plex Mono",monospace;tab-size:4;white-space:pre}
+.run{font:600 1rem "Chakra Petch",sans-serif;padding:10px 18px;margin:8px 8px 8px 0;border:2px solid var(--blue);background:var(--blue);color:var(--tile);cursor:pointer}
+.run:disabled{opacity:.5;cursor:wait}
 </style>
 </head>
 <body>
@@ -76,6 +79,22 @@ public class Drivetrain {
         backLeftDrive.setDirection(DcMotorEx.Direction.REVERSE);
         // ...and it keeps going</pre>
 
+<h2>Try it</h2>
+<p>Type Clank or paste a Java subsystem. It is translated in your browser, so your code isn’t uploaded.</p>
+<textarea id="input" spellcheck="false" aria-label="Your code">subsystem Claw:
+    servo claw : "claw"
+
+    func open():
+        claw = 1.0
+
+    func close():
+        claw = 0.0
+</textarea>
+<button class="run" data-direction="run" disabled>Clank to Java</button>
+<button class="run" data-direction="remake" disabled>Java to Clank</button>
+<span id="status" role="status">Loading the translator…</span>
+<pre id="output" aria-live="polite">Your result appears here.</pre>
+
 <h2>Why I made it</h2>
 <p>A CAD teammate was redesigning our drivetrain and wanted to know what the code did. With no programmers around, they opened long Java full of boilerplate and object-oriented concepts they didn't know. Clank is for teammates like them.</p>
 
@@ -116,7 +135,7 @@ func toggle():
         open = !open;</pre>
 
 <h2>Status</h2>
-<p>Early versions built in Android Studio and ran in the virtual_robot simulator. Not every feature has been tested there, and nothing has been tested on a physical robot. I used Claude (by Anthropic) to help program the language.</p>
+.</p>
 <p><a href="https://github.com/kush-k123/Clank-Programming-Language">View the code on GitHub</a></p>
 </main>
 <script>
@@ -129,5 +148,7 @@ document.querySelectorAll('.switch button').forEach(function(button){
   };
 });
 </script>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.28.3/full/pyodide.js"></script>
+<script src="try.js"></script>
 </body>
 </html>
