@@ -10,7 +10,8 @@ from remake import remake
 
 grammar = r"""
 start: _NL? "subsystem" NAME ":" _NL _INDENT item+ _DEDENT
-?item: const | motor | servo | crservo | on_init | func | track | limit | raw
+?item: const | motor | servo | crservo | on_init | func | track | limit | raw | variable
+variable: NAME ":" expr _NL
 raw: RAW _NL
 RAW.2: /__java[0-9]+/
 limit: "limit" "power" "together" _NL
@@ -25,7 +26,9 @@ func: "func" NAME "(" [param ("," param)*] ")" ["->" NAME] ":" block
 param: NAME ["->" NAME]
 
 block: _NL _INDENT statement+ _DEDENT
-?statement: declare | assign | call | if_stmt | set_field | give_back | inline_java
+?statement: declare | assign | call | if_stmt | set_field | give_back | inline_java | change
+change: NAME CHANGE expr _NL
+CHANGE: "+=" | "-=" | "*=" | "/="
 inline_java: RAW _NL -> raw
 set_field: NAME "." NAME "=" expr _NL
 give_back: "return" condition _NL
@@ -188,6 +191,13 @@ def block(node, local, returns=None):
             lines += f"        return {expr(line.children[0], local)};\n"
             continue
 
+        if line.data == "change":
+            name, operator, value = line.children
+            if name not in local and kinds.get(name) != "variable":
+                error(name, f'{operator} only works on a variable, and "{name}" isn\'t one')
+            lines += f"        {name} {operator} {expr(value, local)};\n"
+            continue
+
         if line.data == "raw":
             lines += f"        {line.children[0]}\n"
             continue
@@ -237,7 +247,7 @@ def block(node, local, returns=None):
             lines += f"        {name}.setPower({java_value});\n"
         elif kinds.get(name) == "servo":
             lines += f"        {name}.setPosition({java_value});\n"
-        elif name in local:
+        elif name in local or kinds.get(name) == "variable":
             lines += f"        {name} = {java_value};\n"
         else:
             error(name, f'"{name}" doesn\'t exist. Use : to create it')
@@ -278,7 +288,7 @@ def translate(source):
 
     kinds.clear()
     for item in items:
-        if item.data in ("const", "motor", "servo", "crservo"):
+        if item.data in ("const", "motor", "servo", "crservo", "variable"):
             kinds[item.children[0]] = item.data
         elif item.data == "limit":
             kinds["limit power"] = "limit"   # has a space, so it can't clash with a real name
@@ -298,6 +308,9 @@ def translate(source):
         if item.data == "const":
             name, value = item.children
             fields += f"    private static final double {name} = {expr(value, set())};\n"
+        elif item.data == "variable":   # remembered between calls
+            name, value = item.children
+            fields += f"    private double {name} = {expr(value, set())};\n"
         elif item.data == "servo":
             name, config = item.children
             fields += f"    private Servo {name};\n"

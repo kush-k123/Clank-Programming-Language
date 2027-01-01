@@ -23,6 +23,8 @@ class Remaker:
         self.gamepads = set()   # Gamepad inputs of the current method
         self.calls = set()      # methods the current method calls
         self.known = set()      # names Clank can see
+        self.variables = set()  # numbers remembered between calls
+        self.locals = set()     # variables made inside the current method
 
     # ----- expressions -----
     def expr(self, node, need=0):
@@ -111,6 +113,7 @@ class Remaker:
             for d in s.declarators:
                 lines.append(f"{pad}{d.name} : {self.number(d.initializer)}")
                 self.known.add(d.name)
+                self.locals.add(d.name)
             return lines
         if not isinstance(s, J.StatementExpression):
             raise Skip(type(s).__name__)
@@ -118,6 +121,10 @@ class Remaker:
         e = s.expression
         if isinstance(e, J.Assignment):
             target = e.expressionl
+            if (e.type in ("+=", "-=", "*=", "/=") and isinstance(target, J.MemberReference)
+                    and not target.qualifier and not target.selectors
+                    and (target.member in self.variables or target.member in self.locals)):
+                return [f"{pad}{target.member} {e.type} {self.number(e.value)}"]
             if (e.type != "=" or not isinstance(target, J.MemberReference)
                     or target.qualifier or target.selectors):
                 raise Skip("this kind of assignment")
@@ -284,6 +291,16 @@ def remake(source):
         if track and all("velocity" in n.lower() for n in names):
             dropped.append(f)  # only needed if kept Java still uses them
             continue
+        if f.type.name == "double" and not ({"static", "final", "volatile"} & f.modifiers):
+            try:
+                lines = [f"    {d.name} : {r.number(d.initializer) if d.initializer else 0}"
+                         for d in f.declarators]
+                consts += lines
+                r.known.update(names)
+                r.variables.update(names)
+                continue
+            except (Skip, AttributeError):
+                pass
         kept_fields.append(f)
     r.known.update(r.devices)
 
@@ -345,7 +362,7 @@ def remake(source):
             if "static" in m.modifiers or m.body is None:
                 raise Skip("it is static or has no body")
             params = []
-            r.gamepads, r.calls = set(), set()
+            r.gamepads, r.calls, r.locals = set(), set(), set()
             before = set(r.known)
             try:
                 for p in m.parameters:

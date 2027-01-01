@@ -191,8 +191,8 @@ public class Drivetrain {
 | `servo name : "ConfigName"` | A positional servo |
 | `crservo name : "ConfigName"` | A continuous rotation servo |
 | `const NAME : 0.5` | A fixed number |
-| `name : value` | Creates a variable inside a function |
-| `name = value` | Sets motor or `crservo` power, servo position, or a variable |
+| `name : value` | Creates a number variable. Directly under `subsystem`, it is remembered between calls. Inside a function, it starts over each call |
+| `name += 1` | Changes a variable. Also `-=`, `*=` and `/=` |
 | `on init:` | Runs once when the subsystem is created. Put it after your hardware lines |
 | `func name(a, b -> Button, pad -> Gamepad):` | A function. Inputs are numbers unless marked |
 | `func name() -> Number:` | A function that returns a value (`Number` or `Button`) with `return` |
@@ -252,7 +252,7 @@ This line needs a : at the end.
  
 ## Limitations
  
-- Without a `java:` block, there are no sensors, loops, timers, lists, text variables, math helpers such as `abs`, velocity control or PIDF, servo direction, or float zero power behavior.
+- Without a `java:` block, there are no sensors, loops, timers, lists, true/false variables, text variables, math helpers such as `abs`, velocity control or PIDF, servo direction, or float zero power behavior.
 - Clank is made for FTC subsystems, not general programming.
  
 ## Testing
