@@ -9,10 +9,10 @@ subsystem Intake:
     on init:
         intakeServo = DOWN_POSITION
 
-    func update(pad -> Gamepad): # Could also do dpadLeft -> Button
-        intakeMotor = -pad.left_stick_y
+    func update(stickY,dpadLeft -> Button, dpadRight -> Button):
+        intakeMotor = -stickY
 
-        if pad.dpad_left:
+        if dpadLeft:
             intakeServo = DOWN_POSITION
-        if pad.dpad_right:
+        if dpadRight:
             intakeServo = UP_POSITION

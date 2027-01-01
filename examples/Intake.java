@@ -1,8 +1,11 @@
 package org.firstinspires.ftc.teamcode.subsystems;
 
 import com.qualcomm.robotcore.hardware.HardwareMap;
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.CRServo;
+import com.qualcomm.robotcore.hardware.Gamepad;
 
 public class Intake {
     private static final double DOWN_POSITION = 1.0;
@@ -17,12 +20,12 @@ public class Intake {
         intakeServo.setPosition(DOWN_POSITION);
     }
 
-    public void update(double stickY, boolean dpLeft, boolean dpRight) {
+    public void update(double stickY, boolean dpadLeft, boolean dpadRight) {
         intakeMotor.setPower(-stickY);
-        if (dpLeft) {
+        if (dpadLeft) {
         intakeServo.setPosition(DOWN_POSITION);
         }
-        if (dpRight) {
+        if (dpadRight) {
         intakeServo.setPosition(UP_POSITION);
         }
     }
