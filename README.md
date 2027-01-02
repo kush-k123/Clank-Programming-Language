@@ -203,6 +203,12 @@ public class Drivetrain {
 | `motor.power` | Reads a motor's or `crservo`'s current power |
 | `track maxVelocity of all motors` | Adds methods for current and highest motor speed |
 | `limit power together` | Scales all motor powers down equally if any would go over 1. For example, 1.5 left and 0.5 right becomes 1.0 left and 0.33 right, keeping the 3:1 ratio |
+| `true`, `false`, `-> Boolean`, `-> Integer` | True/false and whole number values |
+| `a if condition else b` | Picks one of two values |
+| `servo name : "Config" reversed` | Reverses a servo or `crservo`. Motors also accept `float` |
+| `motor.velocity`, `motor.busy` | Sets or reads velocity, or checks if the motor is still moving |
+| `timer name`, `name.reset()`, `name.seconds` | A timer |
+| `abs`, `min`, `max` | Basic math |
 | `java:` | A block of plain Java, copied into the output |
 | `# text` | A comment |
  

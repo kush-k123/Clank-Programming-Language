@@ -5,6 +5,7 @@ import textwrap
 import javalang
 from javalang import tree as J
 
+CLANK_TYPES = {"double": "Number", "int": "Integer", "boolean": "Boolean"}
 DEVICES = {"DcMotor": "motor", "DcMotorEx": "motor", "Servo": "servo", "CRServo": "crservo"}
 LEVEL = {"||": 1, "&&": 2, "==": 4, "!=": 4, "<": 4, ">": 4, "<=": 4, ">=": 4,
          "+": 5, "-": 5, "*": 6, "/": 6}
@@ -12,6 +13,11 @@ WORDS = {"||": "or", "&&": "and"}
 
 MODES = {"RUN_USING_ENCODER": "using_encoder", "RUN_WITHOUT_ENCODER": "without_encoder",
          "RUN_TO_POSITION": "to_position", "STOP_AND_RESET_ENCODER": "reset_encoder"}
+
+READS = {("motor", "getCurrentPosition"): "position", ("motor", "getPower"): "power",
+         ("motor", "getVelocity"): "velocity", ("motor", "isBusy"): "busy",
+         ("crservo", "getPower"): "power", ("servo", "getPosition"): "position",
+         ("timer", "seconds"): "seconds"}
 
 class Skip(Exception):
     """Raised for Java that Clank has no way to write."""
@@ -33,7 +39,8 @@ class Remaker:
             raise Skip("++, -- or chained calls")
         if isinstance(node, J.Literal):
             text, level = node.value, 9
-            if not text[0].isdigit() or not text.replace(".", "", 1).isdigit():
+            if text not in ("true", "false") and (
+                    not text[0].isdigit() or not text.replace(".", "", 1).isdigit()):
                 raise Skip(f"the value {text}")
         elif isinstance(node, J.MemberReference) and not node.qualifier:
             if node.member not in self.known and node.member not in self.devices:
@@ -43,12 +50,18 @@ class Remaker:
             self.calls.add(node.member)
             args = ", ".join(self.number(a) for a in node.arguments)
             text, level = f"{node.member}({args})", 9
-        elif (isinstance(node, J.MethodInvocation) and node.member == "getCurrentPosition"
-                and self.devices.get(node.qualifier) == "motor"):
-            text, level = f"{node.qualifier}.position", 9
-        elif (isinstance(node, J.MethodInvocation) and node.member == "getPower"
-                and self.devices.get(node.qualifier) in ("motor", "crservo")):
-            text, level = f"{node.qualifier}.power", 9
+        elif (isinstance(node, J.MethodInvocation) and node.qualifier == "Math"
+                and node.member in ("abs", "min", "max")):
+            args = ", ".join(self.number(a) for a in node.arguments)
+            text, level = f"{node.member}({args})", 9
+        elif (isinstance(node, J.MethodInvocation) and not node.arguments
+                and (self.devices.get(node.qualifier), node.member) in READS):
+            part = READS[self.devices[node.qualifier], node.member]
+            text, level = f"{node.qualifier}.{part}", 9
+        elif isinstance(node, J.TernaryExpression):
+            text = (f"{self.expr(node.if_true, 1)} if {self.expr(node.condition, 1)} "
+                    f"else {self.expr(node.if_false)}")
+            level = 0
         elif isinstance(node, J.MemberReference) and node.qualifier in self.gamepads:
             text, level = f"{node.qualifier}.{node.member}", 9
         elif isinstance(node, J.BinaryOperation) and node.operator in LEVEL:
@@ -68,7 +81,7 @@ class Remaker:
         return f"({text})" if level < need else text
 
     def number(self, node):
-        return self.expr(node, 5)   # no and/or/not/comparisons outside an if
+        return self.expr(node)
 
     # ----- statements -----
     def block(self, statements, indent, calls):
@@ -102,16 +115,14 @@ class Remaker:
                 raise Skip("an early return")
             return [f"{pad}return {self.expr(s.expression)}"]
         if isinstance(s, J.LocalVariableDeclaration):
-            if s.type.name not in ("double", "boolean"):
+            if s.type.name not in CLANK_TYPES or s.type.dimensions:
                 raise Skip(f"a {s.type.name} variable")
             if any(d.initializer is None for d in s.declarators):
                 raise Skip("a variable with no value")
-            if s.type.name == "boolean" and not all(
-                    isinstance(d.initializer, J.MethodInvocation) for d in s.declarators):
-                raise Skip("a boolean variable")
             lines = []
             for d in s.declarators:
-                lines.append(f"{pad}{d.name} : {self.number(d.initializer)}")
+                mark = "" if s.type.name == "double" else f" -> {CLANK_TYPES[s.type.name]}"
+                lines.append(f"{pad}{d.name}{mark} : {self.number(d.initializer)}")
                 self.known.add(d.name)
                 self.locals.add(d.name)
             return lines
@@ -145,8 +156,12 @@ class Remaker:
                 return [f"{pad}{e.member}({args})"]
             kind = self.devices.get(e.qualifier)
             sets = {"motor": "setPower", "crservo": "setPower", "servo": "setPosition"}
-            if kind and e.member == sets[kind] and not (self.limit and kind == "motor"):
+            if kind in sets and e.member == sets[kind] and not (self.limit and kind == "motor"):
                 return [f"{pad}{e.qualifier} = {self.number(e.arguments[0])}"]
+            if kind == "motor" and e.member == "setVelocity" and len(e.arguments) == 1:
+                return [f"{pad}{e.qualifier}.velocity = {self.number(e.arguments[0])}"]
+            if kind == "timer" and e.member == "reset" and not e.arguments:
+                return [f"{pad}{e.qualifier}.reset()"]
             if kind == "motor" and e.member == "setTargetPosition":
                 value = e.arguments[0]
                 if isinstance(value, J.Cast):
@@ -272,15 +287,22 @@ def remake(source):
             if name in r.devices:
                 config[name] = e.value.arguments[1].value
     r.devices = {name: kind for name, kind in r.devices.items() if name in config}
+    timers = [d.name for f in fields if f.type.name == "ElapsedTime" for d in f.declarators
+              if isinstance(d.initializer, J.ClassCreator) and not d.initializer.arguments]
+    for name in timers:
+        r.devices[name] = "timer"
 
     consts, dropped, kept_fields = [], [], []
     for f in fields:
         names = [d.name for d in f.declarators]
         if f.type.name in DEVICES and all(n in r.devices for n in names):
             continue
-        if f.type.name == "double" and {"static", "final"} <= f.modifiers:
+        if all(n in timers for n in names):
+            continue
+        mark = "" if f.type.name == "double" else f" -> {CLANK_TYPES.get(f.type.name)}"
+        if f.type.name in CLANK_TYPES and {"static", "final"} <= f.modifiers:
             try:
-                lines = [f"    const {d.name} : {r.number(d.initializer)}" for d in f.declarators]
+                lines = [f"    const {d.name}{mark} : {r.number(d.initializer)}" for d in f.declarators]
                 consts += lines
                 r.known.update(names)
                 continue
@@ -291,9 +313,10 @@ def remake(source):
         if track and all("velocity" in n.lower() for n in names):
             dropped.append(f)  # only needed if kept Java still uses them
             continue
-        if f.type.name == "double" and not ({"static", "final", "volatile"} & f.modifiers):
+        if f.type.name in CLANK_TYPES and not ({"static", "final", "volatile"} & f.modifiers):
             try:
-                lines = [f"    {d.name} : {r.number(d.initializer) if d.initializer else 0}"
+                empty = "false" if f.type.name == "boolean" else "0"
+                lines = [f"    {d.name}{mark} : {r.number(d.initializer) if d.initializer else empty}"
                          for d in f.declarators]
                 consts += lines
                 r.known.update(names)
@@ -315,14 +338,20 @@ def remake(source):
         if (isinstance(e, J.Assignment) and isinstance(e.value, J.MethodInvocation)
                 and getattr(e.expressionl, "member", None) in config and e.value.member == "get"):
             continue
+        if isinstance(e, J.MethodInvocation) and r.devices.get(e.qualifier) in ("servo", "crservo"):
+            arg = getattr(e.arguments[0], "member", None) if e.arguments else None
+            if e.member == "setDirection" and arg in ("REVERSE", "FORWARD"):
+                if arg == "REVERSE":
+                    options[e.qualifier] = ["reversed"]
+                continue
         if isinstance(e, J.MethodInvocation) and r.devices.get(e.qualifier) == "motor":
             arg = getattr(e.arguments[0], "member", None) if e.arguments else None
             if e.member == "setDirection" and arg in ("REVERSE", "FORWARD"):
                 options.setdefault(e.qualifier, []).append(
                     "reversed" if arg == "REVERSE" else "forward")
                 continue
-            if e.member == "setZeroPowerBehavior" and arg == "BRAKE":
-                options.setdefault(e.qualifier, []).append("brake")
+            if e.member == "setZeroPowerBehavior" and arg in ("BRAKE", "FLOAT"):
+                options.setdefault(e.qualifier, []).append(arg.lower())
                 continue
         try:
             lines = r.statement(s, 8, set())
@@ -335,6 +364,9 @@ def remake(source):
 
     devices = []
     for name, kind in r.devices.items():
+        if kind == "timer":
+            devices.append(f"    timer {name}")
+            continue
         extra = ", ".join(options.get(name, []))
         devices.append(f"    {kind} {name} : {config[name]} {extra}".rstrip())
 
@@ -355,7 +387,7 @@ def remake(source):
                 raise Skip("there are two methods with this name")
             returns = ""
             if m.return_type is not None:
-                kind = {"double": "Number", "boolean": "Button"}.get(m.return_type.name)
+                kind = CLANK_TYPES.get(m.return_type.name)
                 if not kind or m.return_type.dimensions:
                     raise Skip(f"it returns a {m.return_type.name}")
                 returns = f" -> {kind}"
@@ -366,12 +398,13 @@ def remake(source):
             before = set(r.known)
             try:
                 for p in m.parameters:
-                    if p.type.name not in ("double", "boolean", "Gamepad") or p.type.dimensions:
+                    if p.type.name not in (*CLANK_TYPES, "Gamepad") or p.type.dimensions:
                         raise Skip(f"a {p.type.name} input")
                     if p.type.name == "Gamepad":
                         r.gamepads.add(p.name)
                     r.known.add(p.name)
-                    mark = {"boolean": " -> Button", "Gamepad": " -> Gamepad"}.get(p.type.name, "")
+                    kind = CLANK_TYPES.get(p.type.name, "Gamepad")
+                    mark = "" if kind == "Number" else f" -> {kind}"
                     params.append(p.name + mark)
                 lines = r.block(m.body, 8, r.calls)
             finally:
@@ -399,7 +432,8 @@ def remake(source):
     kept_fields += [f for f in dropped
                     if any(re.search(rf"\b{d.name}\b", everything) for d in f.declarators)]
     added = {f"import com.qualcomm.robotcore.hardware.{n};" for n in
-             "HardwareMap DcMotor DcMotorEx Servo CRServo Gamepad".split()}
+             "HardwareMap DcMotor DcMotorEx Servo CRServo Gamepad DcMotorSimple".split()}
+    added.add("import com.qualcomm.robotcore.util.ElapsedTime;")
     top = [line.strip() for line in source.split("\n")
            if line.startswith("import ") and line.strip() not in added]
     if not (java or kept_fields or "java:" in everything):
